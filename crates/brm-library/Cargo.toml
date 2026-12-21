@@ -1,0 +1,18 @@
+[package]
+name = "brm-library"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+brm-core.workspace = true
+brm-storage.workspace = true
+chrono.workspace = true
+lofty.workspace = true
+walkdir.workspace = true
+notify.workspace = true
+sha2.workspace = true
+hex.workspace = true
+unicode-normalization.workspace = true
+tokio.workspace = true
+tracing.workspace = true

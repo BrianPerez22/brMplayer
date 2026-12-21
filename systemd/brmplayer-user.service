@@ -1,0 +1,13 @@
+[Unit]
+Description=brMplayer Core Daemon (Local User Service)
+After=default.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/brmplayer --mode local
+Restart=on-failure
+RestartSec=3
+Environment=BRM_MODE=local
+
+[Install]
+WantedBy=default.target

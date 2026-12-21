@@ -1,0 +1,25 @@
+[package]
+name = "brm-downloader"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+brm-core.workspace = true
+brm-storage.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+regex.workspace = true
+url.workspace = true
+unicode-normalization.workspace = true
+sha2.workspace = true
+hex.workspace = true
+rand.workspace = true
+subtle.workspace = true
+tracing.workspace = true
+libc.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

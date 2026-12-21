@@ -1,0 +1,57 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/brm-core",
+    "crates/brm-storage",
+    "crates/brm-library",
+    "crates/brm-downloader",
+    "crates/brm-rooms",
+    "crates/brm-server",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MPL-2.0"
+
+[workspace.dependencies]
+brm-core = { path = "crates/brm-core" }
+brm-storage = { path = "crates/brm-storage" }
+brm-library = { path = "crates/brm-library" }
+brm-downloader = { path = "crates/brm-downloader" }
+brm-rooms = { path = "crates/brm-rooms" }
+
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7", features = ["io"] }
+futures-util = "0.3"
+
+axum = { version = "0.8", features = ["ws", "json", "query", "tokio", "http1"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["cors", "trace"] }
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+rusqlite = { version = "0.32", features = [] }
+lofty = "0.22"
+walkdir = "2"
+notify = "7"
+
+url = "2"
+regex = "1"
+unicode-normalization = "0.1"
+sha2 = "0.10"
+hmac = "0.12"
+hex = "0.4"
+rand = "0.8"
+subtle = "2"
+dirs = "5"
+libc = "0.2"
+zip = { version = "2", default-features = false }
+base64 = "0.22"
+tempfile = "3"

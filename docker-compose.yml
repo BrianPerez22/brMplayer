@@ -1,0 +1,23 @@
+services:
+  brmplayer:
+    build: .
+    container_name: brmplayer
+    restart: unless-stopped
+    ports:
+      - "3010:3010"
+    environment:
+      BRM_MODE: server
+      BRM_HOST: 0.0.0.0
+      BRM_PORT: 3010
+      BRM_USER: ${BRM_USER:-admin}
+      BRM_PASSWORD: ${BRM_PASSWORD:?Define BRM_PASSWORD en tu .env}
+      BRM_OUTPUT_DIR: /music
+      BRM_DATA_DIR: /data
+      BRM_DEVICE_DOWNLOADS: ${BRM_DEVICE_DOWNLOADS:-true}
+      BRM_ALLOWED_ORIGINS: ${BRM_ALLOWED_ORIGINS:-}
+    volumes:
+      - ${BRM_MUSIC_DIR:-./music}:/music
+      - brm-data:/data
+
+volumes:
+  brm-data:
