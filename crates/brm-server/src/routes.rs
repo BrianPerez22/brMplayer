@@ -381,6 +381,22 @@ async fn list_folders(State(state): State<AppState>, headers: HeaderMap) -> Resp
     }
 }
 
+fn expand_local_path(raw: &str) -> PathBuf {
+    let trimmed = raw.trim().trim_matches('"').trim_matches('\'');
+    let unprefixed = trimmed.strip_prefix("file://").unwrap_or(trimmed);
+    if unprefixed == "~" {
+        if let Ok(home) = std::env::var("HOME") {
+            return PathBuf::from(home);
+        }
+    }
+    if let Some(rest) = unprefixed.strip_prefix("~/") {
+        if let Ok(home) = std::env::var("HOME") {
+            return PathBuf::from(home).join(rest);
+        }
+    }
+    PathBuf::from(unprefixed)
+}
+
 async fn add_folder(
     State(state): State<AppState>,
     Json(body): Json<FolderReq>,
@@ -388,17 +404,22 @@ async fn add_folder(
     if !state.config.local_folders_editable() {
         return err_resp(AppError::forbidden("local_only", "Solo disponible en modo local."));
     }
-    let p = PathBuf::from(body.path.trim());
+    let p = expand_local_path(&body.path);
     if !p.is_absolute() || !p.is_dir() {
-        return err_resp(AppError::bad_request("invalid_folder", "La carpeta no existe o no es una ruta absoluta."));
+        return err_resp(AppError::bad_request(
+            "invalid_folder",
+            format!("La carpeta no existe o no es una ruta absoluta: {}", p.display()),
+        ));
     }
     match state.library.storage().upsert_folder(&p, body.label.as_deref()) {
         Ok(rec) => {
             let lib = state.library.clone();
-            tokio::spawn(async move {
-                let _ = tokio::task::spawn_blocking(move || lib.scan_all()).await;
-            });
-            Json(rec).into_response()
+            let total = tokio::task::spawn_blocking(move || lib.scan_all())
+                .await
+                .ok()
+                .and_then(Result::ok)
+                .unwrap_or(0);
+            Json(json!({ "folder": rec, "total": total })).into_response()
         }
         Err(e) => err_resp(AppError::Internal(e.to_string())),
     }
