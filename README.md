@@ -13,10 +13,20 @@ Núcleo **headless** (sin interfaz gráfica) escrito en **Rust** para el ecosist
 
 ## Modos automáticos (`--mode auto|local|server`)
 
-| Modo | Cuándo se activa | Comportamiento |
+Al iniciar sin bandera (`--mode auto`, por defecto), `brMplayer` detecta su entorno y activa el modo correcto automáticamente:
+
+- **Pasa a `server`** si detecta contenedor Docker/Podman (`/.dockerenv`, `container`), variables `BRM_USER`/`BRM_PASSWORD`, `BRM_ALLOWED_ORIGINS`, un bind externo (`BRM_HOST` distinto de loopback) o una sesión SSH sin entorno gráfico.
+- **Pasa a `local`** en cualquier otro caso (por ejemplo, escritorio Linux / Arch).
+
+| Característica | `local` | `server` |
 | --- | --- | --- |
-| `local` | Por defecto en loopback / escritorio | Escucha en `$XDG_RUNTIME_DIR/brmplayer.sock` (`0600`) + `127.0.0.1:3010`, sin login, gestión de carpetas locales editable, sin `/device/*`. |
-| `server` | Contenedor Docker, `BRM_USER`/`BRM_PASSWORD`, `BRM_ALLOWED_ORIGINS`, bind no-loopback o sesión SSH sin display | Activa sesiones firmadas (`HttpOnly`, `SameSite=Strict`), CSRF, rate-limit, bloqueo de credenciales por defecto fuera de loopback y descargas `/device/*`. |
+| **Autenticación** | Sin login (acceso solo local) | Cookie firmada (`HttpOnly`, `SameSite=Strict`, `Secure` en HTTPS) |
+| **Credenciales por defecto** | No aplica | Bloqueadas si `BRM_HOST` no es loopback |
+| **Red** | Socket Unix `$XDG_RUNTIME_DIR/brmplayer.sock` (`0600`) + `127.0.0.1:3010` | TCP según `BRM_HOST` / `BRM_PORT` |
+| **Carpetas locales** | Editables desde la UI (`POST/DELETE /api/v1/folders`) | Bloqueadas por seguridad |
+| **Descargas `/device/*`** | Desactivadas (todo va a la biblioteca) | Disponibles sin cuenta si `BRM_DEVICE_DOWNLOADS=true` |
+| **CSRF y Rate-limit** | Relajados | Activos (`Origin`/`Host`/`Sec-Fetch-Site` + límites por IP) |
+| **Datos (`BRM_DATA_DIR`)** | `~/.local/share/brmplayer` | `~/.brmplayer` (o `/data` en Docker) |
 
 ## Instalación (local y servidor)
 
