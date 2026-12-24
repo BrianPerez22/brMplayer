@@ -421,7 +421,7 @@ impl Config {
     }
 
     pub fn auth_required(&self) -> bool {
-        self.mode == RunMode::Server
+        self.mode == RunMode::Server || !self.using_default_credentials
     }
 
     pub fn local_folders_editable(&self) -> bool {

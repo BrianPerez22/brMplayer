@@ -287,6 +287,18 @@ impl Storage {
         Ok(row)
     }
 
+    pub fn rename_track(&self, id: &str, title: &str) -> StorageResult<()> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        conn.execute("UPDATE tracks SET title = ?2 WHERE id = ?1", params![id, title])?;
+        Ok(())
+    }
+
+    pub fn delete_track(&self, id: &str) -> StorageResult<()> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        conn.execute("DELETE FROM tracks WHERE id = ?1", params![id])?;
+        Ok(())
+    }
+
     pub fn count_tracks(&self) -> StorageResult<usize> {
         let conn = self.conn.lock().expect("db mutex poisoned");
         let n: i64 = conn.query_row("SELECT COUNT(*) FROM tracks", [], |r| r.get(0))?;

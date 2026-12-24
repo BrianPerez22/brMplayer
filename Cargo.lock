@@ -187,10 +187,13 @@ dependencies = [
  "hex",
  "lofty",
  "notify",
+ "serde",
+ "serde_json",
  "sha2",
  "tokio",
  "tracing",
  "unicode-normalization",
+ "uuid",
  "walkdir",
 ]
 

@@ -9,7 +9,7 @@ use axum::response::IntoResponse;
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use brm_core::{
-    now_ms, ApiErrorBody, AppError, CapabilitiesDto, Config, JobTarget, PlaylistRecord, RunMode,
+    now_ms, ApiErrorBody, AppError, CapabilitiesDto, Config, JobTarget, PlaylistRecord,
     SystemEvent,
 };
 use brm_downloader::DownloadManager;
@@ -63,7 +63,7 @@ fn require_auth(state: &AppState, headers: &HeaderMap) -> Result<(), Response<Bo
 }
 
 fn require_csrf(state: &AppState, headers: &HeaderMap) -> Result<(), Response<Body>> {
-    if state.config.mode == RunMode::Local {
+    if !state.config.auth_required() {
         return Ok(());
     }
     if !check_csrf(headers, &state.config.allowed_origins) {
@@ -99,7 +99,9 @@ pub fn build_router(state: AppState) -> Router {
         .route("/auth/session", get(auth_session))
         // Library & playback
         .route("/tracks", get(list_tracks))
-        .route("/tracks/{id}", get(get_track))
+        .route("/tracks/{id}", get(get_track).patch(rename_track).delete(delete_track))
+        .route("/trash", get(list_trash))
+        .route("/trash/{id}/restore", post(restore_track))
         .route("/stream/{id}", get(stream_track))
         .route("/cover/{id}", get(cover_track))
         .route("/download", post(download_bundle))
@@ -251,6 +253,72 @@ async fn get_track(State(state): State<AppState>, Path(id): Path<String>) -> Res
         Ok(Some(t)) => Json(t).into_response(),
         Ok(None) => err_resp(AppError::not_found("not_found", "Canción no encontrada.")),
         Err(e) => err_resp(AppError::Internal(e.to_string())),
+    }
+}
+
+#[derive(Deserialize)]
+struct RenameTrackReq {
+    title: String,
+}
+
+async fn rename_track(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+    Json(body): Json<RenameTrackReq>,
+) -> Response<Body> {
+    let title = body.title.trim();
+    if title.is_empty() || title.chars().count() > 200 || title.chars().any(char::is_control) {
+        return err_resp(AppError::bad_request("invalid_title", "Escribe un título de hasta 200 caracteres."));
+    }
+    edit_track(state, headers, id, Some(title.to_owned())).await
+}
+
+async fn delete_track(State(state): State<AppState>, Path(id): Path<String>, headers: HeaderMap) -> Response<Body> {
+    edit_track(state, headers, id, None).await
+}
+
+async fn edit_track(state: AppState, headers: HeaderMap, id: String, title: Option<String>) -> Response<Body> {
+    if let Err(response) = require_library_session(&state, &headers) {
+        return response;
+    }
+    match tokio::task::spawn_blocking(move || state.library.edit_track(&id, title.as_deref())).await {
+        Ok(Ok(())) => Json(json!({ "ok": true })).into_response(),
+        Ok(Err(error)) => err_resp(error),
+        Err(error) => err_resp(AppError::Internal(error.to_string())),
+    }
+}
+
+fn require_library_session(state: &AppState, headers: &HeaderMap) -> Result<(), Response<Body>> {
+    if state.config.using_default_credentials || !state.auth.is_authenticated(headers) {
+        return Err(err_resp(AppError::unauthorized("Inicia sesión con las credenciales configuradas en el servidor.")));
+    }
+    require_csrf(state, headers)
+}
+
+async fn list_trash(State(state): State<AppState>, headers: HeaderMap) -> Response<Body> {
+    if let Err(response) = require_library_session(&state, &headers) {
+        return response;
+    }
+    match tokio::task::spawn_blocking(move || state.library.list_trash()).await {
+        Ok(Ok(entries)) => Json(entries).into_response(),
+        Ok(Err(error)) => err_resp(error),
+        Err(error) => err_resp(AppError::Internal(error.to_string())),
+    }
+}
+
+async fn restore_track(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    headers: HeaderMap,
+) -> Response<Body> {
+    if let Err(response) = require_library_session(&state, &headers) {
+        return response;
+    }
+    match tokio::task::spawn_blocking(move || state.library.restore_track(id)).await {
+        Ok(Ok(())) => Json(json!({ "ok": true })).into_response(),
+        Ok(Err(error)) => err_resp(error),
+        Err(error) => err_resp(AppError::Internal(error.to_string())),
     }
 }
 
